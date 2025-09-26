@@ -22,6 +22,7 @@
                                         <th>Tanggal Pinjam</th>
                                         <th>Tanggal Kembali</th>
                                         <th>Status</th>
+                                        <th>Durasi</th>
                                         <th>Aksi</th>
                                     </tr>
                                 </thead>
@@ -49,6 +50,34 @@
                                                 <span class="badge bg-warning text-dark">📖 Dipinjam</span>
                                             @else
                                                 <span class="badge bg-success">✅ Dikembalikan</span>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            @if($borrow->returned_at)
+                                                @php
+                                                    $totalMinutes = $borrow->borrowed_at->diffInMinutes($borrow->returned_at);
+                                                    $days = floor($totalMinutes / (24 * 60));
+                                                    $hours = floor(($totalMinutes % (24 * 60)) / 60);
+                                                    $minutes = $totalMinutes % 60;
+                                                @endphp
+                                                <small class="text-success">
+                                                    <i class="fas fa-check-circle me-1"></i>
+                                                    @if($days > 0)
+                                                        {{ $days }} hari 
+                                                    @endif
+                                                    @if($hours > 0)
+                                                        {{ $hours }} jam 
+                                                    @endif
+                                                    @if($minutes > 0 || ($days == 0 && $hours == 0))
+                                                        {{ $minutes }} menit
+                                                    @endif
+                                                </small>
+                                            @else
+                                                <small class="text-warning live-duration" 
+                                                       data-borrowed-at="{{ $borrow->borrowed_at->toISOString() }}">
+                                                    <i class="fas fa-clock me-1"></i>
+                                                    <span class="duration-text">Memuat...</span>
+                                                </small>
                                             @endif
                                         </td>
                                         <td>
@@ -124,4 +153,87 @@
         </div>
     </div>
 </div>
+
+<script>
+function updateLiveDuration() {
+    const liveDurationElements = document.querySelectorAll('.live-duration');
+    
+    liveDurationElements.forEach(function(element) {
+        const borrowedAt = new Date(element.getAttribute('data-borrowed-at'));
+        const now = new Date();
+        const diffInMilliseconds = now - borrowedAt;
+        
+        // Convert to days, hours, minutes, seconds (menggunakan Math.floor untuk menghilangkan desimal)
+        const totalSeconds = Math.floor(diffInMilliseconds / 1000);
+        const days = Math.floor(totalSeconds / (24 * 60 * 60));
+        const hours = Math.floor((totalSeconds % (24 * 60 * 60)) / (60 * 60));
+        const minutes = Math.floor((totalSeconds % (60 * 60)) / 60);
+        const seconds = totalSeconds % 60;
+        
+        // Format duration string 
+        let durationText = '';
+        
+        if (days > 0) {
+            durationText += `${days} hari `;
+        }
+        if (hours > 0) {
+            durationText += `${hours} jam `;
+        }
+        if (minutes > 0) {
+            durationText += `${minutes} menit `;
+        }
+        durationText += `${seconds} detik`;
+        
+        // Update the text
+        const durationTextElement = element.querySelector('.duration-text');
+        durationTextElement.textContent = durationText;
+        
+        // Color coding based on duration
+        if (days >= 7) {
+            element.classList.add('text-danger');
+            element.classList.remove('text-warning', 'text-info');
+        } else if (days >= 3) {
+            element.classList.add('text-warning');
+            element.classList.remove('text-danger', 'text-info');
+        } else {
+            element.classList.add('text-info');
+            element.classList.remove('text-danger', 'text-warning');
+        }
+    });
+}
+
+// Update immediately
+updateLiveDuration();
+
+// Update every second
+setInterval(updateLiveDuration, 1000);
+
+// Add pulsing animation CSS
+if (!document.getElementById('live-duration-styles')) {
+    const style = document.createElement('style');
+    style.id = 'live-duration-styles';
+    style.textContent = `
+        .live-duration {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+        
+        .live-duration .fas {
+            animation: rotate 4s linear infinite;
+        }
+        
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    `;
+    document.head.appendChild(style);
+}
+</script>
+
 @endsection

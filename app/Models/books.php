@@ -6,5 +6,5 @@ use Illuminate\Database\Eloquent\Model;
 
 class books extends Model
 {
-    protected $fillable = ['title', 'author', 'publisher', 'stock'];
+    protected $fillable = ['title', 'author', 'publisher', 'stock', 'image'];
 }

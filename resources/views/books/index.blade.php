@@ -26,9 +26,8 @@
             <thead class="table-dark">
                 <tr>
                     <th>ID</th>
-                    <th>Judul</th>
-                    <th>Pengarang</th>
-                    <th>Penerbit</th>
+                    <th>Gambar</th>
+                    <th>Info Buku</th>
                     <th>Stok</th>
                     <th>Actions</th>
                 </tr>
@@ -37,12 +36,31 @@
             @foreach($books as $book)
             <tr>
                 <td>{{ $book->id }}</td>
-                <td>{{ $book->title }}</td>
-                <td>{{ $book->author }}</td>
-                <td>{{ $book->publisher }}</td>
                 <td>
-                    <span class="badge {{ $book->stock > 0 ? 'bg-success' : 'bg-danger' }}">
-                        {{ $book->stock }} tersedia
+                    @if($book->image)
+                        <img src="{{ asset('images/books/'.$book->image) }}" 
+                             alt="{{ $book->title }}" 
+                             class="img-thumbnail" 
+                             style="width: 80px; height: 100px; object-fit: cover;">
+                    @else
+                        <div class="bg-light d-flex align-items-center justify-content-center" 
+                             style="width: 80px; height: 100px; border-radius: 8px;">
+                            <i class="fas fa-book text-muted" style="font-size: 2rem;"></i>
+                        </div>
+                    @endif
+                </td>
+                <td>
+                    <div>
+                        <strong class="text-primary">{{ $book->title }}</strong><br>
+                        <small class="text-muted">
+                            <i class="fas fa-user me-1"></i>{{ $book->author }}<br>
+                            <i class="fas fa-building me-1"></i>{{ $book->publisher }}
+                        </small>
+                    </div>
+                </td>
+                <td>
+                    <span class="badge {{ $book->stock > 0 ? 'bg-success' : 'bg-danger' }} fs-6">
+                        <i class="fas fa-book me-1"></i>{{ $book->stock }} tersedia
                     </span>
                 </td>
                 <td>
@@ -64,24 +82,79 @@
                             </button>
                         </form>
                     @else
-                        <button class="btn btn-secondary btn-sm" disabled>
-                            <i class="fas fa-times"></i> Stok Habis
+                        <button class="btn btn-secondary btn-sm" 
+                                data-bs-toggle="modal" 
+                                data-bs-target="#stockModal" 
+                                data-book-title="{{ $book->title }}"
+                                data-book-author="{{ $book->author }}">
+                            <i class="fas fa-exclamation-triangle me-1"></i>Stok Habis
                         </button>
                     @endif
                     
-                    {{-- <form action="{{ route('books.destroy', $book->id) }}" method="POST" style="display:inline-block;">
+                    <form action="{{ route('books.destroy', $book->id) }}" method="POST" style="display:inline-block;">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-danger btn-sm" 
                                 onclick="return confirm('Are you sure?')">
                             <i class="fas fa-trash"></i> Delete
                         </button>
-                    </form> --}}
+                    </form>
                 </td>
             </tr>
             @endforeach
         </tbody>
     </table>
     </div>
+    
+    <!-- Modal Info Stok Habis -->
+    <div class="modal fade" id="stockModal" tabindex="-1" aria-labelledby="stockModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title" id="stockModalLabel">
+                        <i class="fas fa-exclamation-triangle me-2"></i>Stok Tidak Tersedia
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-book-open text-warning" style="font-size: 4rem;"></i>
+                    </div>
+                    <h5>Maaf! Buku "<span id="bookTitle"></span>" sedang tidak tersedia</h5>
+                    <p class="text-muted">
+                        Buku karya <strong><span id="bookAuthor"></span></strong> ini sedang habis dipinjam. 
+                        Silakan coba lagi nanti atau pilih buku lain yang tersedia.
+                    </p>
+                    <div class="alert alert-info">
+                        <i class="fas fa-lightbulb me-2"></i>
+                        <strong>Tips:</strong> Kamu bisa cek di menu "History Saya" atau "Semua Peminjaman" 
+                        untuk melihat kapan buku ini dikembalikan.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-2"></i>Tutup
+                    </button>
+                    <a href="{{ route('books.index') }}" class="btn btn-primary">
+                        <i class="fas fa-search me-2"></i>Cari Buku Lain
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
+
+<script>
+    // Script untuk modal stok habis
+    const stockModal = document.getElementById('stockModal');
+    stockModal.addEventListener('show.bs.modal', function (event) {
+        const button = event.relatedTarget;
+        const bookTitle = button.getAttribute('data-book-title');
+        const bookAuthor = button.getAttribute('data-book-author');
+        
+        document.getElementById('bookTitle').textContent = bookTitle;
+        document.getElementById('bookAuthor').textContent = bookAuthor;
+    });
+</script>
+
 @endsection

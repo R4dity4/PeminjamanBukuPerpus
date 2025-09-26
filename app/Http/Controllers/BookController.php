@@ -33,7 +33,16 @@ class BookController extends Controller
             'author' => 'required|string|max:255',
             'publisher' => 'required|string|max:255',
             'stock' => 'required|integer|min:0',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048'
         ]);
+
+        // Handle image upload
+        if ($request->hasFile('image')) {
+            $imageName = time().'.'.$request->image->extension();
+            $request->image->move(public_path('images/books'), $imageName);
+            $validated['image'] = $imageName;
+        }
+
         \App\Models\books::create($validated);
         return redirect()->route('books.index')->with('success', 'Buku Berhasil Ditambahkan ╰(*°▽°*)╯');
     }
@@ -66,8 +75,23 @@ class BookController extends Controller
             'author' => 'required|string|max:255',
             'publisher' => 'required|string|max:255',
             'stock' => 'required|integer|min:0',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048'
         ]);
+
         $book = \App\Models\books::findOrFail($id);
+
+        // Handle image upload
+        if ($request->hasFile('image')) {
+            // Delete old image if exists
+            if ($book->image && file_exists(public_path('images/books/'.$book->image))) {
+                unlink(public_path('images/books/'.$book->image));
+            }
+            
+            $imageName = time().'.'.$request->image->extension();
+            $request->image->move(public_path('images/books'), $imageName);
+            $validated['image'] = $imageName;
+        }
+
         $book->update($validated);
         return redirect()->route('books.index')->with('success', 'Book updated successfully.');
     }
